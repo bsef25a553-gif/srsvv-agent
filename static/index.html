@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SRS V&V Agent</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;max-width:900px;margin:24px auto;padding:0 16px;background:#f5f6fa;color:#222}
+textarea{width:100%;height:220px;padding:10px;border:1px solid #bbb;border-radius:8px;font-family:monospace}
+button{background:#2d5be3;color:#fff;border:0;padding:10px 18px;border-radius:8px;cursor:pointer;font-size:15px;margin:8px 8px 8px 0}
+button:disabled{opacity:.5}.card{background:#fff;border-radius:10px;padding:14px;margin:12px 0;box-shadow:0 1px 4px #0002}
+.Critical{border-left:6px solid #d32f2f}.Major{border-left:6px solid #f57c00}.Minor{border-left:6px solid #fbc02d}
+.score{font-size:42px;font-weight:700} table{border-collapse:collapse;width:100%} td,th{border:1px solid #ddd;padding:6px;font-size:14px}
+.tag{display:inline-block;background:#eee;border-radius:6px;padding:2px 8px;font-size:12px;margin-right:4px}
+</style></head><body>
+<h1>SRS Validation &amp; Verification Agent</h1>
+<p>Paste SRS text or upload a .md / .txt / .pdf / .docx file.</p>
+<textarea id="t" placeholder="Paste SRS here..."></textarea><br>
+<input type="file" id="f" accept=".md,.txt,.pdf,.docx">
+<button id="b" onclick="run()">Review SRS</button><span id="s"></span>
+<div id="out"></div>
+<script>
+const esc=s=>String(s??'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+async function run(){
+  const b=document.getElementById('b'),s=document.getElementById('s');
+  b.disabled=true;s.textContent=' Reviewing... (30-90 sec)';
+  try{
+    const file=document.getElementById('f').files[0];let r;
+    if(file){const fd=new FormData();fd.append('file',file);r=await fetch('/api/review/file',{method:'POST',body:fd});}
+    else{r=await fetch('/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:document.getElementById('t').value})});}
+    const d=await r.json(); if(!r.ok) throw new Error(d.detail||'Error'); render(d); s.textContent='';
+  }catch(e){s.textContent=' Error: '+e.message}
+  b.disabled=false;
+}
+function render(d){
+  const R=d.result;let h=`<div class="card"><div class="score">${R.score}/100</div><b>${esc(R.status)}</b>
+  <p>Critical: ${R.counts.Critical} | Major: ${R.counts.Major} | Minor: ${R.counts.Minor}</p><p>${esc(d.summary)}</p></div><h2>Findings</h2>`;
+  d.findings.forEach(f=>{h+=`<div class="card ${f.severity}"><b>${f.id} [${f.severity}]</b>
+  <span class="tag">${esc(f.category)}</span><span class="tag">${esc(f.type)}</span>
+  <p><b>Location:</b> ${esc(f.location)}</p><p><b>Requirement:</b> <i>${esc(f.requirement_text)}</i></p>
+  <p><b>Issue:</b> ${esc(f.issue)}</p><p><b>Fix:</b> ${esc(f.recommended_fix)}</p>
+  ${f.rewritten_requirement?`<p><b>Rewrite:</b> ${esc(f.rewritten_requirement)}</p>`:''}</div>`});
+  h+=`<h2>Traceability Matrix</h2><div class="card"><table><tr><th>Req</th><th>Goal</th><th>Status</th><th>Note</th></tr>`;
+  (d.traceability_matrix||[]).forEach(t=>h+=`<tr><td>${esc(t.requirement_id)}</td><td>${esc(t.linked_goal)}</td><td>${esc(t.status)}</td><td>${esc(t.note)}</td></tr>`);
+  h+=`</table></div><h2>Missing Items</h2><div class="card"><ul>`;
+  (d.missing_items||[]).forEach(m=>h+=`<li><b>${esc(m.area)}:</b> ${esc(m.description)}</li>`);
+  h+=`</ul></div>`;document.getElementById('out').innerHTML=h;
+}
+</script></body></html>
