@@ -3,6 +3,42 @@ from agent import review_srs, to_markdown
 from extract import extract_text
 
 st.set_page_config(page_title="SRS V&V Agent", layout="wide")
+st.markdown("""
+<style>
+.stApp { background-color: #e6e0f5; }
+.block-container { padding-top: 2rem; max-width: 1100px; }
+
+h1, h2, h3 { color: #4a2c82 !important; }
+p, label, li, span { color: #2b1d4a; }
+
+div[data-testid="stMetric"] {
+    background: #d4c8ee;
+    border-left: 6px solid #6a3fc2;
+    border-radius: 12px;
+    padding: 12px 16px;
+}
+
+div[data-testid="stExpander"] {
+    background: #f1ecfb;
+    border: 1px solid #b9a7e0;
+    border-left: 6px solid #8e5fd6;
+    border-radius: 12px;
+    margin-bottom: 8px;
+}
+
+.stButton > button {
+    background-color: #6a3fc2;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    padding: 0.6rem 1.8rem;
+    font-weight: 600;
+}
+.stButton > button:hover { background-color: #512d9b; color: white; }
+
+textarea { background-color: #f6f2fd !important; border-radius: 10px !important; }
+</style>
+""", unsafe_allow_html=True)
 st.title("SRS Validation & Verification Agent")
 
 text = st.text_area("Paste SRS text", height=250)
